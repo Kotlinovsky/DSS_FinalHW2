@@ -1,0 +1,38 @@
+name: tpch-dds
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: warehouse
+      POSTGRES_USER: student
+      POSTGRES_PASSWORD: tpch_local_demo
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "student", "-d", "warehouse"]
+      start_period: 10s
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  trino:
+    image: trinodb/trino:470
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    configs:
+      - source: postgresql_catalog
+        target: /etc/trino/catalog/postgresql.properties
+
+configs:
+  postgresql_catalog:
+    content: |
+      connector.name=postgresql
+      connection-url=jdbc:postgresql://postgres:5432/warehouse
+      connection-user=student
+      connection-password=tpch_local_demo
+
+volumes:
+  pgdata:
